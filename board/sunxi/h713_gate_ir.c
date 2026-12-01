@@ -77,6 +77,7 @@ static u32 saved_clk, saved_bgr, saved_cfg1, saved_pull0;
 static const u16 h713_gate_ir_power[] = {
 	0x021d,			/* HY310 remote */
 	0x0014,			/* original HY300 remote */
+	0x00a8,			/* HY300 Pro X1BQ remote (NEC address 0x00 as well) */
 };
 
 /*

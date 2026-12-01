@@ -5857,7 +5857,32 @@ static int h713_disp_stock_panel_power(void)
 	 * at all, and the image came up minutes late and then flickered away.
 	 * Panel power is not something to leave to a pin's reset default.
 	 */
-	if (h713_disp_panel == &H713_PANEL_CFG_0X30) {
+	if (h713_disp_panel == &h713_panel_cfg_board_b) {
+		/*
+		 * Board B / HY300 Pro X1BQ (project 0x34), 2026-11-09: the stock
+		 * Android's pin configuration (debugfs pinconf) has PH8, PH9,
+		 * PH15 and PH16 pulled down -- its four panel_gpio lines, which
+		 * it drives high -- and PB5, PF6 and PH8 at 40 mA; PH19 is
+		 * untouched (no panel_power_en, PF6 is the power line).  Only
+		 * PH16 was driven here before.  Drive strength 3 = 40 mA.
+		 */
+		static const u8 pins[] = { 15, 8, 9 };
+		uint i;
+
+		for (i = 0; i < ARRAY_SIZE(pins); i++) {
+			sunxi_gpio_set_pull(SUNXI_GPH(pins[i]),
+					    SUNXI_GPIO_PULL_DOWN);
+			setbits_le32((void *)H713_PH_DATA, BIT(pins[i]));
+			sunxi_gpio_set_cfgpin(SUNXI_GPH(pins[i]),
+					      SUNXI_GPIO_OUTPUT);
+		}
+		setbits_le32((void *)0x02000164UL, 3 << 16);	/* PH8 */
+		setbits_le32((void *)0x02000104UL, 3 << 12);	/* PF6 */
+		setbits_le32((void *)0x02000044UL, 3 << 10);	/* PB5 */
+		mdelay(5);
+		printf("H713 panel: board B lines PH15/PH8/PH9 driven high "
+		       "(PH_DAT=%08x)\n", readl(H713_PH_DATA));
+	} else if (h713_disp_panel == &H713_PANEL_CFG_0X30) {
 #ifdef CONFIG_H713_BOARD_L018
 		static const u8 pins[] = { 19, 15, 8 };	/* PH9 stays low */
 #elif defined(CONFIG_H713_BOARD_HY320)
